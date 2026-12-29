@@ -18,9 +18,9 @@ OLD = {'pi': ('qwen-guard.js', 'zz-qwen-map-han.js'),
 OC = '.config/opencode/opencode.json'
 COMMON = ['VERSION', 'LICENSE', 'rules/core.md', 'rules/research.md', 'rules/language.md',
           'src/core/file-map.mjs', 'src/core/evidence.mjs', 'src/core/han.mjs',
-          'src/core/profile.mjs']
-SPECIFIC = {'pi': ['src/pi/main.mjs', 'src/pi/qguard.mjs'],
-            'opencode': ['rules/audit.md', 'src/opencode/main.mjs', 'src/opencode/evidence.mjs']}
+          'src/core/profile.mjs', 'src/core/requested.mjs']
+SPECIFIC = {'pi': ['src/pi/main.mjs', 'src/pi/qguard.mjs', 'src/pi/requested.mjs'],
+            'opencode': ['rules/audit.md', 'src/opencode/main.mjs', 'src/opencode/evidence.mjs', 'src/opencode/requested.mjs']}
 
 
 def require(ok, message):
@@ -174,7 +174,9 @@ def plan(home, client, desired):
         expected = {str(p.relative_to(home)) for p in files}
         # Early local builds didn't install LICENSE. Never claim an existing copy.
         legacy = expected - {str((base / 'LICENSE').relative_to(home))}
-        require(set(prior['files']) in (expected, legacy), 'Unexpected manifest file set')
+        modules = {k for k in expected if k.endswith('/requested.mjs')}
+        require(set(prior['files']) in (expected, legacy, expected - modules, legacy - modules),
+                'Unexpected manifest file set')
     elif desired is None:
         return []
     if desired:
@@ -259,13 +261,14 @@ def apply(changes):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False,
-        usage='%(prog)s {pi,opencode} (provider/model | --remove) [--han] [--no-map] [--apply] [--verbose]')
+        usage='%(prog)s {pi,opencode} (provider/model | --remove) [--han] [--requested-command] [--no-map] [--apply] [--verbose]')
     parser.add_argument('client_name', nargs='?', choices=ENTRIES)
     parser.add_argument('target', nargs='?', help='provider/model')
     parser.add_argument('--client', choices=ENTRIES, help=argparse.SUPPRESS)
     parser.add_argument('--provider', help=argparse.SUPPRESS)
     parser.add_argument('--model', help=argparse.SUPPRESS)
     parser.add_argument('--han', action='store_true', help='Check edits and replies for Han characters')
+    parser.add_argument('--requested-command', action='store_true', help='Bind an explicit one-shot command')
     parser.add_argument('--no-map', action='store_true', help='Omit project paths from the prompt')
     parser.add_argument('--remove', action='store_true', help='Uninstall for this client')
     parser.add_argument('--apply', action='store_true', help='Write the changes shown in the preview')
@@ -278,7 +281,7 @@ def main():
         if args.provider or args.model:
             parser.error('Pass provider/model only once')
         args.provider, _, args.model = args.target.partition('/')
-    if args.remove and (args.model or args.provider or args.han or args.no_map):
+    if args.remove and (args.model or args.provider or args.han or args.no_map or args.requested_command):
         parser.error('For removal use the client name only')
     if not args.remove and not (args.model and args.provider):
         parser.error('Specify provider/model')
@@ -286,9 +289,13 @@ def main():
     try:
         desired = None if args.remove else settings(args.client, args.provider, args.model,
                                                     args.han, not args.no_map)
+        if args.requested_command:
+            desired['requested'] = True
         changes = plan(home, args.client, desired)
         target = 'remove' if not desired else args.provider + '/' + args.model
         flags = [] if not desired else (['map'] if not args.no_map else []) + (['Han'] if args.han else [])
+        if args.requested_command:
+            flags.append('requested')
         print(' · '.join(['Precise ' + VERSION, args.client, target, *flags]))
         if not changes:
             print('No changes.')

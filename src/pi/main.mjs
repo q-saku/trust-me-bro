@@ -1,9 +1,11 @@
+import { requestedPi } from './requested.mjs';
 import { guard } from './qguard.mjs';
 import { loadProfile } from '../core/profile.mjs';
 import { hasHan, notice } from '../core/han.mjs';
 
 export function register(pi, dir) {
   const profile = loadProfile(dir, 'pi');
+  if (profile.requested) requestedPi(pi, m=>profile.matches(m?.provider,m?.id));
   let turn;
   const reset = () => { turn = undefined; };
   pi.on('session_start', reset);

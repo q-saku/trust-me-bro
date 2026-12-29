@@ -13,7 +13,7 @@ REMOTE='demo-provider'
 def put(f,text):
     f.parent.mkdir(parents=True,exist_ok=True)
     f.write_text(text if isinstance(text,str) else json.dumps(text,ensure_ascii=False))
-def probe(app='oc',provider=REMOTE,prompt='Исправь и проверь server.py',agent='precise',steps=None,answer='Готово',selected_model=MODEL):
+def probe(app='oc',provider=REMOTE,prompt='Исправь и проверь server.py',agent='precise',steps=None,answer='Готово',selected_model=MODEL,requested=False,deny=False):
     requests=[]
     class Mock(BaseHTTPRequestHandler):
         def log_message(self,*a):pass
@@ -74,12 +74,24 @@ def probe(app='oc',provider=REMOTE,prompt='Исправь и проверь serv
             client='pi' if app=='pi' else 'opencode'
             installer = (['/bin/sh', str(PROJECT/'install.sh')] if '--sh' in sys.argv
                          else [sys.executable, '-IB', str(PROJECT/'install.py')])
-            subprocess.run([*installer,client,REMOTE+'/'+selected_model,'--han','--apply'],
+            extra=['--requested-command'] if requested else []
+            subprocess.run([*installer,client,REMOTE+'/'+selected_model,'--han',*extra,'--apply'],
                            cwd=work,env=env,check=True,stdout=subprocess.DEVNULL)
+            if deny:
+                if app=='pi':
+                    put(plugin/'zz-test-deny.js', "export default function no(pi) {pi.on('tool_call', e=> e.toolName==='bash'?{block:true,reason:'TEST DENY'}:undefined)}")
+                else:
+                    cmd.remove('--auto')
+                    config=json.loads((conf/'opencode.json').read_text())
+                    config['permission']={'shell':{'*':'allow','printf *':'deny'}}
+                    put(conf/'opencode.json',config)
             try:
                 cp=subprocess.run(cmd,cwd=work,env=env,capture_output=True,timeout=22)
             finally:srv.shutdown()
         output=(cp.stdout+cp.stderr).decode(errors='replace')
+        if requested:
+            assert cp.returncode in ((0,1) if app=='oc' else (0,)),output[-650:]
+            return requests,(work/'server.py').read_text(),output
         if cp.returncode or not requests:print('return',cp.returncode,'calls',len(requests),output[-780:])
         assert cp.returncode==0 and len(requests)==1+len(steps or []),output[-650:]
         return requests,(work/'server.py').read_text(),output
@@ -117,7 +129,28 @@ def run(app,provider,agent,mode):
         assert 'HAN_CHECK' not in str(requests[-1]) and text=='中文'
     print(app,provider,agent,mode,len(requests),'OK')
 
-if __name__=='__main__':
+def check_command(app):
+    tool='run_requested_command' if app=='pi' else 'shell'
+    for mode in ('ok','error','deny','extra'):
+        command='false' if mode=='error' else 'printf CHECKED'
+        args={'command':'printf UNEXPECTED'} if mode=='extra' else {}
+        req,_,out=probe(app=app, prompt='Выполни один раз '+command+'. Скажи результат.',
+                        steps=[(tool,args)], answer='FINAL_RESPONSE', requested=True,deny=mode=='deny')
+        assert [x['function']['name'] for x in req[0]['tools']]==[tool]
+        assert not req[0]['tools'][0]['function']['parameters']['properties']
+        if mode in ('deny','extra'):
+            assert len(req)==1 and 'Команда не запущена' in out and 'FINAL_RESPONSE' not in out
+        else:
+            assert len(req)==2 and not req[1].get('tools') and 'FINAL_RESPONSE' in out
+            result=str(req[1]['messages'][-1])
+            assert ('exit=1' if mode=='error' else 'CHECKED') in result,result
+        print(app,mode,len(req),'OK',flush=True)
+
+if __name__=='__main__' and sys.argv[1:2]==['--requested']:
+    assert __debug__ and sys.argv[2:] in ([],['--sh'])
+    for app in ('pi','oc'):
+        check_command(app)
+elif __name__=='__main__':
     assert __debug__ and sys.argv[1:] in (['--check'], ['--check','--sh'])
     for app in ('oc','pi'):
         run(app,REMOTE,'precise','check')

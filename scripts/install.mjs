@@ -9,16 +9,16 @@ import { isDeepStrictEqual as same } from 'node:util';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const version = fs.readFileSync(join(root, 'VERSION'), 'utf8').trim();
 const common = ['VERSION', 'LICENSE', 'rules/core.md', 'rules/research.md', 'rules/language.md',
-  'src/core/file-map.mjs', 'src/core/evidence.mjs', 'src/core/han.mjs', 'src/core/profile.mjs'];
+  'src/core/file-map.mjs', 'src/core/evidence.mjs', 'src/core/han.mjs', 'src/core/profile.mjs', 'src/core/requested.mjs'];
 const clients = {
   pi: {
     dir: '.pi/agent/extensions', loader: 'src/pi/extension.js',
-    files: ['src/pi/main.mjs', 'src/pi/qguard.mjs'],
+    files: ['src/pi/main.mjs', 'src/pi/qguard.mjs', 'src/pi/requested.mjs'],
     legacy: ['qwen-guard.js', 'zz-qwen-map-han.js']
   },
   opencode: {
     dir: '.config/opencode/plugins', loader: 'src/opencode/plugin.js',
-    files: ['rules/audit.md', 'src/opencode/main.mjs', 'src/opencode/evidence.mjs'],
+    files: ['rules/audit.md', 'src/opencode/main.mjs', 'src/opencode/evidence.mjs', 'src/opencode/requested.mjs'],
     legacy: ['precise-evidence.js', 'precise-map-han.js']
   }
 };
@@ -155,7 +155,8 @@ function plan(home, client, desired) {
       'Invalid ownership manifest');
     const keys = Object.keys(prior.files).sort();
     const expected = [...files.keys()].sort();
-    requireThat(same(keys, expected) || same(keys, expected.filter(k => k !== base + '/LICENSE')),
+    const old = expected.filter(k => !k.endsWith('/requested.mjs'));
+    requireThat([expected, old].some(list => same(keys, list) || same(keys, list.filter(k => k !== base + '/LICENSE'))),
       'Unexpected manifest file set');
     if (client === 'opencode')
       requireThat(typeof prior.created_agents === 'boolean' && typeof prior.created_config === 'boolean',
@@ -235,14 +236,14 @@ function apply(home, changes) {
 }
 
 function main(args) {
-  const [client,target,han,map,verbose,mode,remove] = args;
-  requireThat(args.length === 7 && Object.hasOwn(clients, client) &&
-    [han,map,verbose,remove].every(v => v === '0' || v === '1') &&
+  const [client,target,han,map,verbose,mode,remove,requested] = args;
+  requireThat(args.length === 8 && Object.hasOwn(clients, client) &&
+    [han,map,verbose,remove,requested].every(v => v === '0' || v === '1') &&
     ['preview','apply'].includes(mode), 'Run sh install.sh --help.');
   const pos = target.indexOf('/');
   const provider = target.slice(0,pos), model = target.slice(pos+1);
   const valid = id => [...id].length <= 256 && id.split('/').every(p => p && p !== '.' && p !== '..');
-  if (remove === '1') requireThat(!target && han==='0' && map==='1', 'Unexpected removal options');
+  if (remove === '1') requireThat(!target && han==='0' && map==='1' && requested==='0', 'Unexpected removal options');
   else requireThat(pos > 0 && valid(provider) && valid(model) &&
     /^[\p{L}\p{N}_.-]+$/u.test(provider) && /^[\p{L}\p{N}_./:@+-]+$/u.test(model),
     'Specify valid provider/model IDs');
@@ -250,9 +251,10 @@ function main(args) {
   const home = fs.realpathSync(process.env.HOME);
   requireThat(home !== '/' && stat(home).isDirectory(), 'Invalid HOME');
   const desired = remove === '1' ? null : {client,provider,model,han:han==='1',map:map==='1'};
+  if (requested === '1') desired.requested = true;
   const changes = plan(home,client,desired);
   console.log(['Precise ' + version,client,target || 'remove',desired?.map && 'map',
-    desired?.han && 'Han'].filter(Boolean).join(' · '));
+    desired?.han && 'Han',desired?.requested && 'requested'].filter(Boolean).join(' · '));
   if (!changes.length) return console.log('No changes.');
   const base = '.config/precise-agent/' + client + '/';
   const internal = changes.filter(c => c.key.startsWith(base)).length;

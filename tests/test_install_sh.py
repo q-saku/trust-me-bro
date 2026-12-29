@@ -68,6 +68,26 @@ class ShellInstall(unittest.TestCase):
             self.cli(client,'--remove','--apply')
             self.assertEqual(self.files(),original)
 
+    def test_requested_upgrade_from_pre_module_manifest(self):
+        for client in ('pi','opencode'):
+            args = (client, 'local/demo', '--apply')
+            self.cli(*args)
+            base = self.home/'.config/precise-agent'/client
+            index = base/'manifest.json'
+            meta = json.loads(index.read_bytes())
+            modules = [k for k in meta['files'] if k.endswith('/requested.mjs')]
+            self.assertEqual(len(modules), 2)
+            for k in modules:
+                (self.home/k).unlink()
+                del meta['files'][k]
+            index.write_text(json.dumps(meta))
+            py = client == 'pi'
+            self.cli(*args, '--requested-command', python=py)
+            self.assertTrue(json.loads((base/'profile.json').read_bytes())['requested'])
+            self.assertIn('No changes', self.cli(*args, '--requested-command', python=not py))
+            self.cli(client, '--remove', '--apply')
+            self.assertFalse(any((self.home/k).exists() for k in modules))
+
     def test_created_and_existing_config(self):
         self.config.unlink()
         self.cli('opencode','local/m','--apply')

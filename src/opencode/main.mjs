@@ -1,3 +1,4 @@
+import { requestedOpenCode } from './requested.mjs';
 import { loadProfile } from '../core/profile.mjs';
 import { hasHan, notice } from '../core/han.mjs';
 import { annotate } from './evidence.mjs';
@@ -19,6 +20,8 @@ export async function register(ctx, dir) {
     return sessions.get(e.sessionID);
   }
   try {
+    if (profile.requested) hooks.push({dispose:await requestedOpenCode(ctx,
+      m=>profile.matches(m?.providerID,m?.modelID ?? m?.id))});
     hooks.push(await ctx.session.hook('context', async e => {
       const id = e.sessionID;
       if (!selected(e)) { sessions.delete(id); return; }

@@ -88,6 +88,7 @@ The first restricts edits and commands until you enter `/qguard unlock`. The sec
 
 ### Settings
 
+- **One exact command** — install with `--requested-command`. Try “Run sh check.sh exactly once. Report the exit code.” Pi uses OpenAI Chat Completions. OpenCode Desktop keeps its native shell permissions and reports a confirmed denial as a local error. No retry. [Details in Russian](docs/clients.md#одна-точная-команда).
 - **Allow Han characters once** — with `--han` enabled, start a prompt with `[allow-han]`. Otherwise the client blocks `edit` and `write` calls that introduce Han characters.
 - **Switch models** — reinstall with the new pair and your preferred flags. Restart the client.
 - **Uninstall** — `sh install.sh pi --remove --apply` or `sh install.sh opencode --remove --apply`.

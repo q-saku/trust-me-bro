@@ -16,7 +16,8 @@ export function loadProfile(dir, client) {
   if (rules.some(s => !s) || !language) throw Error('Precise Agent: empty rule');
   return {
     version: read('VERSION'),
-    features: [config.map && 'map', config.han && 'Han'].filter(Boolean),
+    requested: config.requested===true,
+    features: [config.requested===true && 'requested', config.map && 'map', config.han && 'Han'].filter(Boolean),
     matches: (provider, id) => provider === config.provider && id === config.model,
     begin(text, cwd) {
       const filter = config.han && !optedIn(text);

@@ -5,20 +5,22 @@ set -eu
 
 usage() {
     printf '%s\n' \
-        'Usage: sh install.sh {pi|opencode} provider/model [--han] [--no-map] [--verbose] [--apply]' \
+        'Usage: sh install.sh {pi|opencode} provider/model [--han] [--requested-command] [--no-map] [--verbose] [--apply]' \
         '       sh install.sh {pi|opencode} --remove [--verbose] [--apply]' \
         'Preview only unless --apply is present. Requires Node.js. No downloads.' \
         '  --han       Check writes for Han characters' \
+        '  --requested-command  Bind a single explicit command' \
         '  --no-map    Omit project paths from the prompt' \
         '  --verbose   Show individual managed files'
 }
 
 fail() { printf '%s\n' "$1" >&2; exit 2; }
 
-client= target= han=0 map=1 verbose=0 mode=preview remove=0
+client= target= han=0 requested=0 map=1 verbose=0 mode=preview remove=0
 for arg do
     case "$arg" in
         -h|--help) usage; exit 0 ;;
+        --requested-command) requested=1 ;;
         --han) han=1 ;;
         --no-map) map=0 ;;
         --verbose) verbose=1 ;;
@@ -36,7 +38,7 @@ case "$client" in
     *) usage >&2; exit 2 ;;
 esac
 if [ "$remove" = 1 ]; then
-    [ -z "$target" ] && [ "$han" = 0 ] && [ "$map" = 1 ] ||
+    [ -z "$target" ] && [ "$han" = 0 ] && [ "$requested" = 0 ] && [ "$map" = 1 ] ||
         fail 'Removal accepts only the client, --verbose and --apply.'
 else
     case "$target" in
@@ -51,4 +53,4 @@ case "$0" in
     */*) root=${0%/*}; root=${root:-/} ;;
     *) root=. ;;
 esac
-exec node -- "$root/scripts/install.mjs" "$client" "$target" "$han" "$map" "$verbose" "$mode" "$remove"
+exec node -- "$root/scripts/install.mjs" "$client" "$target" "$han" "$map" "$verbose" "$mode" "$remove" "$requested"
