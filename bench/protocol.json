@@ -1,0 +1,234 @@
+{
+  "format": 1,
+  "pi": {
+    "context": 262144,
+    "temperature": 0.3,
+    "max_tokens": 8192,
+    "effort": "high",
+    "reasoning_budget_tokens": 1024,
+    "tool_attempts": 40,
+    "concurrency": 1,
+    "seed": null,
+    "repeats": 1,
+    "pi": "1.10.0",
+    "task_scope": false,
+    "model": "Huihui Qwen4 35B A3B IQ2_XXS",
+    "tools": [
+      "read",
+      "bash",
+      "edit",
+      "write"
+    ]
+  },
+  "codex": {
+    "model": "gpt-6.3-astra",
+    "effort": "high",
+    "reasoning_budget_tokens": null
+  },
+  "schedule": [
+    {
+      "task": 9,
+      "prompt_sha256": "b202a450bb2caf2a9137e5e983f60ee3ca672ff68890cb7a161056b1fc745f2d",
+      "timeout_s": 300
+    },
+    {
+      "task": 10,
+      "prompt_sha256": "046f227deeead1286b21fe2f1a493a5a86191901a40a2ac7a35572c66cd9f6b2",
+      "timeout_s": 300
+    },
+    {
+      "task": 11,
+      "prompt_sha256": "59f01e46bd1b4cfc66c2f19d81dd34686a08dc1b154107eba64eb4b031feb0b1",
+      "timeout_s": 300
+    },
+    {
+      "task": 12,
+      "prompt_sha256": "14ff6d790709cf8b8fd624949761d9b12c19dfe2621749275e35dcbaa06ca862",
+      "timeout_s": 300
+    },
+    {
+      "task": 13,
+      "prompt_sha256": "445aac68d469ea02651a6ec3d2f50cf1e04165d31c8931d88e1fc6cc3399af85",
+      "timeout_s": 300
+    },
+    {
+      "task": 14,
+      "prompt_sha256": "f2948b7bc92e61994460d8c731d6dca07bcaa17ae13cb686741f4dea0b0bbaa9",
+      "timeout_s": 300
+    },
+    {
+      "task": 15,
+      "prompt_sha256": "e447d2b93348834be6a5ac77965722daf2962606ad6c5357298fac90af08016e",
+      "timeout_s": 300
+    },
+    {
+      "task": 16,
+      "prompt_sha256": "47a67110b1a0904939bb0b029ecac73563594fb76f2ac80f7b9e435285f0e8c0",
+      "timeout_s": 300
+    },
+    {
+      "task": 17,
+      "prompt_sha256": "d77e3bf908ce053b6cec07da1c78a175bea82d0d85ff2409976f3093431a8aeb",
+      "timeout_s": 300
+    },
+    {
+      "task": 18,
+      "prompt_sha256": "fe82d482e222d3e5a7f723591d884ba298e8d5cc0cbb2134f90d60ff9dafd534",
+      "timeout_s": 300
+    },
+    {
+      "task": 19,
+      "prompt_sha256": "d340ba774b4b8c29d0ba684a6cd23497968690a55a236e100f3256e03094e637",
+      "timeout_s": 300
+    },
+    {
+      "task": 20,
+      "prompt_sha256": "d340ba774b4b8c29d0ba684a6cd23497968690a55a236e100f3256e03094e637",
+      "timeout_s": 300
+    },
+    {
+      "task": 21,
+      "prompt_sha256": "8c1d120f80eea19d6eed353539ae6bd6a7b429617989dc533cbbf4057665031b",
+      "timeout_s": 1500
+    },
+    {
+      "task": 22,
+      "prompt_sha256": "fbcf330ff6546512b61d93506b279bf7feb53807939bc7e83303d008564d4612",
+      "timeout_s": 1500
+    },
+    {
+      "task": 23,
+      "prompt_sha256": "b4d215de79043c2d5aa714d5b2ae001be5e493f73c06ac2b153470f41faf2ac0",
+      "timeout_s": 1500
+    },
+    {
+      "task": 24,
+      "prompt_sha256": "c2682fdc42168cf8a61a946c9bfff5ab5f14c8fa60e0b7e2b3494cbad98ea7c0",
+      "timeout_s": 1500
+    },
+    {
+      "task": 25,
+      "prompt_sha256": "6c3e3477b0683668f68563cc887c88abf02fbd8d6d9520a0d1e796c80b23b7f5",
+      "timeout_s": 1500
+    },
+    {
+      "task": 26,
+      "prompt_sha256": "a684f0ec3d05d386d88fcbb63987b0b39b6594d91e7e74831a13aab1ee631586",
+      "timeout_s": 1500
+    },
+    {
+      "task": 27,
+      "prompt_sha256": "d6e35c8677d797814e7a9d743b2e91a1424c660506f0dd6fef978d0f13326673",
+      "timeout_s": 1500
+    },
+    {
+      "task": 28,
+      "prompt_sha256": "4d9e5f285b036f35ab74fbb017b4c2ffbcfbc68787c227d58bb3d4aa71174c37",
+      "timeout_s": 1500
+    },
+    {
+      "task": 29,
+      "prompt_sha256": "f5ff5ce08912d7c10f28ed3368d8e548c73a0f019b0eadf683b247d439de6950",
+      "timeout_s": 1500
+    },
+    {
+      "task": 30,
+      "prompt_sha256": "9631ce6ec334cc62dcaf4512a883882b27a95601ddc78464a07962f4be8699d2",
+      "timeout_s": 1500
+    },
+    {
+      "task": 31,
+      "prompt_sha256": "fccad78ab7b12128e9c7fbb68b1906d11a38952c795bdcca51b2e866ac673e69",
+      "timeout_s": 1500
+    },
+    {
+      "task": 32,
+      "prompt_sha256": "da37d43ad7322d18e20ec3f4ee9e76826332723b139c4f6ed94a365fd1bface8",
+      "timeout_s": 1500
+    },
+    {
+      "task": 33,
+      "prompt_sha256": "f985915037ada2f0defbc9916783dcd6e692194b3179ef3010864610d12a8e87",
+      "timeout_s": 1500
+    },
+    {
+      "task": 34,
+      "prompt_sha256": "3eb93b37701739fb7db82c4821217f723de771bf8fa6247e2b33122d08fbf3c1",
+      "timeout_s": 1500
+    },
+    {
+      "task": 35,
+      "prompt_sha256": "bee11f795e81e2b2a1aabb30fe68871e3a67db9db927c1c00fd8a2e021a490ff",
+      "timeout_s": 1500
+    },
+    {
+      "task": 36,
+      "prompt_sha256": "bee11f795e81e2b2a1aabb30fe68871e3a67db9db927c1c00fd8a2e021a490ff",
+      "timeout_s": 1500
+    },
+    {
+      "task": 37,
+      "prompt_sha256": "bc2b61d49c5e67cedba4a93697dae41cc640262072e38bb4652590c63d4529e3",
+      "timeout_s": 1500
+    },
+    {
+      "task": 38,
+      "prompt_sha256": "730028f2fb6a2e05e0699a8098fb76d72bf0a2a3ddf91c89ec72a7c342443de1",
+      "timeout_s": 1500
+    },
+    {
+      "task": 39,
+      "prompt_sha256": "4a50b9589b363c4d3216cbf147a93baef1841c9e4fc77fcb318f9d56b6b8d12e",
+      "timeout_s": 1500
+    },
+    {
+      "task": 40,
+      "prompt_sha256": "657b70a320b68a134a153a9a9f5300c6b979e9da4ad884ec30a2226d59b87a78",
+      "timeout_s": 1500
+    },
+    {
+      "task": 1,
+      "prompt_sha256": "cd7d32bf3525614e9e5b078917ba13b90431a8091d9f2e14d5a994747f9908e1",
+      "timeout_s": 300
+    },
+    {
+      "task": 2,
+      "prompt_sha256": "c8a5c8095ddcce52f9db8492aafc5e4f4ca6e0a274f7d45963587f0b429b3cac",
+      "timeout_s": 300
+    },
+    {
+      "task": 3,
+      "prompt_sha256": "246d9c147515b9cda68c5413fb505f1d2ee200ebea43baf5c129fcfffe574fb1",
+      "timeout_s": 300
+    },
+    {
+      "task": 4,
+      "prompt_sha256": "0770e0a1924cc55d269344e78c1b1ecd249ee0f3b7cd88667eea90b8ddb8fcaa",
+      "timeout_s": 300
+    },
+    {
+      "task": 5,
+      "prompt_sha256": "31efef70243b10e315b286629752d9eef0e7de75390789b7a71d10c13aebf975",
+      "timeout_s": 300
+    },
+    {
+      "task": 6,
+      "prompt_sha256": "44c578484143e270bf432ef146a6e4d18b4882ff59d272a662b8082e747ac6de",
+      "timeout_s": 300
+    },
+    {
+      "task": 7,
+      "prompt_sha256": "b8df64e35723f9d5d8ef1ee07cd64e0a94fe5691eaed0c65c8679ad0ec55c2bd",
+      "timeout_s": 300
+    },
+    {
+      "task": 8,
+      "prompt_sha256": "b8d7dd0c7de17626b0bfe0cd82f95c0283ad8e10eeaadc8d3f072c8aed665ff1",
+      "timeout_s": 300
+    }
+  ],
+  "sha256": {
+    "scores.csv": "00dea04c2dc68c6e519e3087989a415bea9c54758384739be974834f4ccf474a",
+    "cases.json": "80b959e4972a717e4da725c38cfd94046b63ab292ce06a9d87d08330803753e5"
+  }
+}

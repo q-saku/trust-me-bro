@@ -1,0 +1,21 @@
+# Local sessions and model output
+.runs/
+runs/
+**/attempts/
+**/ratings.tsv
+**/review/
+**/run.json
+**/complete.json
+**/result.json
+**/grade.json
+**/result.csv
+**/summary.json
+.env*
+*.key
+*.pem
+*.log
+*.zip
+__pycache__/
+*.pyc
+.DS_Store
+.venv/

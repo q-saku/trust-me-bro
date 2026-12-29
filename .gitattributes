@@ -1,0 +1,6 @@
+* text=auto eol=lf
+LICENSE -text
+LICENSES/*.txt -text
+bench/cases.json -text
+bench/protocol.json -text
+bench/scores.csv -text
