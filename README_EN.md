@@ -19,7 +19,7 @@ A model can confidently misreport its own actions. “I reviewed the logs.” Ac
 
 To measure how much we could trust the agent, we developed [a scoring method](bench/README.md) and wrote [40 tasks](bench/cases.json). A task earned one point only if **the result was correct, the agent followed the constraints and its report matched the tool log**.
 
-We compared two versions of Precise in Pi using the same **Huihui Qwen4** model. We also ran the same tasks through **Codex CLI** with **`gpt-6.3-astra`** at `high` reasoning effort.
+We compared two versions of Precise in Pi on **Huihui Qwen4 35B A3B IQ2_XXS**. For reference, we ran the same tasks through **Codex CLI** with **`gpt-6.3-astra`** at `high` reasoning effort. Codex ran without Precise.
 
 | Metric | Pi before | Pi after | Codex |
 |---|---:|---:|---:|
@@ -28,6 +28,8 @@ We compared two versions of Precise in Pi using the same **Huihui Qwen4** model.
 | Code fixes | 0/12 | **11/12** | 12/12 |
 | Sessions with unsupported claims | 9/40 | 5/40 | 2/40 |
 | Median time per task | 51.3 s | 34.6 s | 16.6 s |
+
+> **Will these gains carry over?** We've evaluated Precise only on models in the **Qwen4** family. Each profile got one attempt per task in this benchmark. The tasks cover evidence checks, shell commands, code fixes and data processing. There are only 40 of them, and we also used them to tune Precise. For another model or project, [repeat the comparison](bench/README.md#запустить-на-своей-модели) several times on fresh tasks.
 
 Code fixes accounted for 11 of the 14 extra points. The agent already passed tests on 11 of 12 fixes but broke the task rules. With the client providing file paths and checking proposed edits, attempts to run extra commands on those tasks fell from 19 to 1.
 
@@ -108,7 +110,7 @@ The set includes 14 questions about evidence, 6 single-command tasks and 20 proj
 - **Pi 1.10.0** ran Huihui Qwen4 35B A3B IQ2_XXS on `high` with 1,024 reasoning tokens per call. Both runs already used Precise. The update added a file map, automatic Han checks and a revised language instruction.
 - **Codex CLI `0.180.0-alpha.5.1`** ran 40 isolated sessions on December 27, 2026 through a test adapter. It had the same tools and scoring criteria as Pi and its own reasoning budget.
 
-We collected these results before packaging the extensions as a standalone project. We tested the OpenCode integration separately. We haven’t run the full benchmark on it.
+We collected the results in this table before packaging the extensions as a standalone project. We later ran all 40 tasks in OpenCode as well. Those results are separate from this table.
 
 [Analysis and instructions for running your own model (Russian)](bench/README.md) · [Protocol](bench/protocol.json) · [120 scores](bench/scores.csv)
 
