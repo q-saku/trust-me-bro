@@ -42,7 +42,9 @@ test('Pi links the latest run to the edit and invalidates it on another write',t
   assert.match(view()[0],/до правок — 0\/1 .*после — 1\/1/);
   assert.deepEqual(facts(messages),[]);
   step('write',{path:'server.py'});
-  assert.match(view()[0],/после — нет подтверждения/);
+  assert.equal(view().length,2);
+  assert.match(view()[0],/после — 1\/1/);
+  assert.match(view().at(-1),/после — нет подтверждения/);
   ctx.model.id='other';
   assert.deepEqual(view(),[]);
 });
@@ -65,7 +67,9 @@ test('Pi never reuses a green count after a contradictory or partial run',t=>{
     step('edit',{path:'server.py'});
     step('bash',{command},0,log());
     step('bash',{command},status,text);
-    assert.match(view()[0],/после — нет подтверждения/);
+    assert.equal(view().length,2);
+    assert.match(view()[0],/после — 1\/1/);
+    assert.match(view().at(-1),/после — нет подтверждения/);
   }
 });
 

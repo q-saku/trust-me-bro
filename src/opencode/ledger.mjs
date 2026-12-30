@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { isDeepStrictEqual as same } from 'node:util';
-import { countTests, note, unit } from '../core/ledger.mjs';
+import { countTests, notes, unit } from '../core/ledger.mjs';
 
 // One instance per session and user turn. Never trust a previous chat transcript alone.
 export function createLedger() {
@@ -59,11 +59,10 @@ export function createLedger() {
       }
     }
     if (expected || actions.length!==receipts.size) return;
-    const entry=note(actions);
-    if (!entry) return;
-    const part=entry.index;
-    if (!part.result.value.some(p=>p.text===entry.text))
-      part.result={...part.result,value:[...part.result.value,{type:'text',text:entry.text}]};
+    for (const [part,text] of notes(actions)) {
+      if (!part.result.value.some(p=>p.text===text))
+        part.result={...part.result,value:[...part.result.value,{type:'text',text}]};
+    }
   }
   return {before,after,attach};
 }

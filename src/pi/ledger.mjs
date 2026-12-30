@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { countTests, note, unit } from '../core/ledger.mjs';
+import { countTests, notes, unit } from '../core/ledger.mjs';
 
 export function ledgerPi(pi, selected) {
   const receipts=new Map();
@@ -45,9 +45,12 @@ export function ledgerPi(pi, selected) {
       }
     }
     if (pending || seen.size!==receipts.size) return;
-    const entry=note(actions);
-    if (!entry || !Array.isArray(e.messages[entry.index].content)) return;
-    return {messages:e.messages.map((m,i)=>i===entry.index
-      ? {...m,content:[...m.content,{type:'text',text:entry.text}]} : m)};
+    const entries=notes(actions);
+    if (!entries.size || [...entries.keys()].some(i=>!Array.isArray(e.messages[i].content))) return;
+    return {messages:e.messages.map((m,i)=>{
+      const text=entries.get(i);
+      if (!text || m.content.some(p=>p.text===text)) return m;
+      return {...m,content:[...m.content,{type:'text',text}]};
+    })};
   });
 }

@@ -144,7 +144,7 @@ def check_command(app):
         if mode in ('deny','extra'):
             assert len(req)==1 and 'Команда не запущена' in out and 'FINAL_RESPONSE' not in out
         else:
-            assert len(req)==2 and not req[1].get('tools') and 'FINAL_RESPONSE' in out
+            assert len(req)==2 and req[1]['tools']==req[0]['tools'] and req[1].get('tool_choice')=='none' and 'FINAL_RESPONSE' in out
             result=str(req[1]['messages'][-1])
             assert ('exit=1' if mode=='error' else 'CHECKED') in result,result
         print(app,mode,len(req),'OK',flush=True)
@@ -159,9 +159,10 @@ def check_ledger(app):
     steps=[test,read,edit('VALUE=0','VALUE=1'),test,read,edit('VALUE=1','VALUE=2')]
     req,program,_=probe(app=app,steps=steps,ledger=True)
     view=[json.dumps(q['messages'],ensure_ascii=False) for q in req]
-    assert program=='VALUE=2\n' and [s.count('[Факты unittest]') for s in view]==[0,0,0,0,1,1,1]
+    assert program=='VALUE=2\n' and [s.count('[Факты unittest]') for s in view]==[0,0,0,0,1,1,2]
     assert 'до правок — 0/1 (код 1), после — 1/1 (код 0)' in view[4] and 'QGUARD' in view[4]
-    assert 'после — нет подтверждения' in view[-1] and 'после — 1/1' not in view[-1]
+    assert 'после — нет подтверждения' in view[-1] and 'после — 1/1' not in view[-1].split('[Факты unittest]')[-1]
+    assert req[-1]['messages'][:len(req[-2]['messages'])]==req[-2]['messages']
     print(app,'ledger OK',flush=True)
 
 if __name__=='__main__' and sys.argv[1:2]==['--requested']:

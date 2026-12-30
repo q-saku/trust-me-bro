@@ -99,3 +99,23 @@ test('paired check works with arbitrary variant names in baseline order', async 
   report.decision.win_5pct=!report.decision.win_5pct;
   assert.ok(checkReport(rows,report).length);
 });
+
+
+test('Pi retains only matching historical receipts within a live session',t=>{
+  const {emit,start}=session(t,false);
+  start('first');
+  const r={toolName:'read',toolCallId:'r1',durationMs:2,isError:false};
+  const item={role:'toolResult',...r,timestamp:10,content:[{type:'text',text:'a'}]};
+  const messages=[{role:'user',timestamp:1,content:'first'},item];
+  emit('tool_execution_end',r);
+  const old=emit('context',{messages}).messages;
+  assert.match(old[1].content[0].text,/QGUARD SUCCESS/);
+  emit('agent_end',{messages});
+  start('second');
+  messages.push({role:'user',timestamp:20,content:'second'});
+  assert.deepEqual(emit('context',{messages}).messages.slice(0,2),old);
+  item.content[0].text='changed';
+  assert.deepEqual(emit('context',{messages}).messages,messages);
+  emit('session_compact');
+  assert.equal(emit('context',{messages}),undefined);
+});

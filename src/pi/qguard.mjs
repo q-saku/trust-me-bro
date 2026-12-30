@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { piEvidence as evidence } from '../core/evidence.mjs';
@@ -166,6 +167,13 @@ export function guard(pi, {selected, prompt, version, features, checkEdit, finis
   const enabled = ctx => selected(ctx.model);
   const label = () => ['Precise ' + version, ...features].join(' · ');
   const receipts = new Map();
+  // Historical receipts are display-only and cannot satisfy /qcheck or authorize calls.
+  const history = new Map();
+  const stamp=m=>createHash('sha256').update(JSON.stringify([
+    m.timestamp,m.toolName,m.toolCallId,m.durationMs,m.isError,m.content
+  ])).digest('hex');
+  for (const event of ['session_start','session_compact','session_tree','model_select','session_shutdown'])
+    pi.on(event,()=>history.clear());
   let root, lock, armed, active, last, key, repeats, revision;
   const pending = new Map();
   function resetRead() { key=null; repeats=0; }
@@ -271,14 +279,24 @@ export function guard(pi, {selected, prompt, version, features, checkEdit, finis
     receipts.set(e.toolCallId,{name:e.toolName,ms:e.durationMs,error:e.isError,text});
   });
   pi.on('context',(e,ctx) => {
-    if (!enabled(ctx) || !receipts.size) return;
-    const start=e.messages.findLastIndex(m => m.role==='user');
+    if (!enabled(ctx) || (!receipts.size && !history.size)) return;
+    const start=e.messages.findLastIndex(m=>m.role==='user');
     if (start<0) return;
-    return {messages:e.messages.map((m,i) => {
-      if (i<=start || m.role!=='toolResult') return m;
-      const r=receipts.get(m.toolCallId);
+    return {messages:e.messages.map((m,i)=>{
+      if (m.role!=='toolResult' || !Array.isArray(m.content)) return m;
+      const live=i>start, r=(live ? receipts : history).get(m.toolCallId);
       if (!r || r.name!==m.toolName || r.ms!==m.durationMs || r.error!==m.isError) return m;
-      return {...m,content:[{type:'text',text:'[QGUARD '+r.text+']\n'},...m.content]};
+      const text='[QGUARD '+r.text+']\n';
+      if (m.content[0]?.text===text) return m;
+      if (!live) {
+        if (m.timestamp!==r.at || stamp(m)!==r.stamp) return m;
+      } else if (m.toolCallId && Number.isFinite(m.timestamp)) {
+        const previous=history.get(m.toolCallId);
+        if (!previous || previous.at!==m.timestamp)
+          history.set(m.toolCallId,{...r,at:m.timestamp,stamp:stamp(m)});
+        if (history.size>512) history.delete(history.keys().next().value);
+      }
+      return {...m,content:[{type:'text',text},...m.content]};
     })};
   });
   pi.on('tool_result',(e,ctx) => {

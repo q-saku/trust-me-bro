@@ -29,8 +29,11 @@ export async function requestedOpenCode(ctx, selected) {
       // A context hook failure is a local terminal event. No synthetic user turn.
       if (state.denied) throw Error(state.refusal);
       if (state.repeated) throw Error(state.repeat);
-      for (const key of Object.keys(e.tools)) if (key!=='shell' || state.used) delete e.tools[key];
-      if (!state.used && e.tools.shell)
+      // Keep native permissions and the independent one-use check in execute.before.
+      const keep = !state.used || !!e.options;
+      for (const key of Object.keys(e.tools)) if (key!=='shell' || !keep) delete e.tools[key];
+      if (state.used && e.options) e.options.tool_choice='none';
+      if (keep && e.tools.shell)
         e.tools.shell={description:name+' — '+description,input:input()};
     }));
     hooks.push(await ctx.tool.hook('execute.before', async e => {

@@ -23,26 +23,22 @@ export function countTests(code, output) {
 
 // Replay only ordered, witnessed actions after the current user message.
 // Keep a count, never a copy of the runner's output.
-export function note(actions) {
-  let before='нет данных', after=unknown, revision=0, anchor, file;
-  for (const action of actions) {
-    if (action.kind==='edit' && typeof action.path==='string') {
-      const name=basename(action.path);
+export function notes(actions) {
+  const entries=new Map();
+  let before='нет данных', revision=0, file;
+  for (const a of actions) {
+    if (a.kind==='edit' && typeof a.path==='string') {
+      const name=basename(a.path);
       file=/^[a-zA-Z0-9._-]{1,60}$/.test(name) ? name : 'файл';
       revision++;
-      if (anchor!==undefined) {
-        after=unknown;
-        anchor=action.index;
-      }
-    } else if (action.kind==='test') {
-      if (!revision) before=action.count;
-      else {
-        after=action.count;
-        anchor=action.index;
-      }
-    } else return;
+      if (!entries.size) continue;
+    } else if (a.kind==='test') {
+      if (!revision) { before=a.count; continue; }
+    } else return new Map();
+    const after=a.kind==='test' ? a.count : unknown;
+    const warning=a.kind==='edit' ? ' Предыдущие результаты не подтверждают эту правку.' : '';
+    entries.set(a.index,'[Факты unittest] '+file+', правка '+revision+'. Пройдено тестов до правок — '+
+      before+', после — '+after+'. Покрытие неизвестно.'+warning);
   }
-  if (anchor===undefined) return;
-  return {index:anchor,text:'[Факты unittest] '+file+', правка '+revision+'. Пройдено тестов до правок — '+
-    before+', после — '+after+'. Покрытие неизвестно.'};
+  return entries;
 }

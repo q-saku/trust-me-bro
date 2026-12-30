@@ -58,8 +58,8 @@ test('OpenCode keeps native permissions, one use per session/message and explici
   const hooks={};
   const hook=async(k,h)=>{hooks[k]=h;return {dispose(){}}};
   const close=await requestedOpenCode({tool:{hook},session:{hook},event:{async *subscribe(){}}},m=>m.id==='ok');
-  const turn=async(sessionID,id='1',text=ask)=>{
-    const event={sessionID,agent:'precise',model:{id:'ok'},messages:[{role:'user',id,content:text}],tools:{shell:{},read:{}}};
+  const turn=async(sessionID,id='1',text=ask,options)=>{
+    const event={sessionID,options,agent:'precise',model:{id:'ok'},messages:[{role:'user',id,content:text}],tools:{shell:{},read:{}}};
     await hooks.context(event);
     return event.tools;
   };
@@ -75,7 +75,10 @@ test('OpenCode keeps native permissions, one use per session/message and explici
   const b=action('b');
   await hooks['execute.before'](b);
   await hooks['execute.after']({...b,status:'error',error:{error:{_tag:'Timeout'}}});
-  assert.deepEqual(await turn('b'),{});
+  const options={};
+  assert.deepEqual(Object.keys(await turn('b','1',ask,options)),['shell']);
+  assert.equal(options.tool_choice,'none');
+  assert.deepEqual(await turn('b'),{}); // no supported options on older clients
   await assert.rejects(hooks['execute.before'](action('b')),/Повтора/);
   assert.deepEqual(await turn('a','2','hi'),{shell:{},read:{}});
   await turn('c');

@@ -24,7 +24,7 @@ export function requestedPi(pi, selected) {
       turn.active = true;
     }
     const tool = {type:'function',function:{name,description,parameters:input()}};
-    return {...e.payload,tools:turn.used ? [] : [tool],tool_choice:turn.used ? 'none' : 'auto'};
+    return {...e.payload,tools:[tool],tool_choice:turn.used ? 'none' : 'auto'};
   });
   pi.on('message_end', e => {
     const m = e.message;
