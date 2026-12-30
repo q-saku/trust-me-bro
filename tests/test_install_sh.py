@@ -68,6 +68,25 @@ class ShellInstall(unittest.TestCase):
             self.cli(client,'--remove','--apply')
             self.assertEqual(self.files(),original)
 
+    def test_upgrade_preserves_requested_and_installs_ledger(self):
+        for client in ('pi', 'opencode'):
+            args = (client, 'local/demo', '--requested-command', '--apply')
+            self.cli(*args)
+            base = self.home/'.config/precise-agent'/client
+            index = base/'manifest.json'
+            meta = json.loads(index.read_bytes())
+            for key in list(meta['files']):
+                if key.endswith('/ledger.mjs'):
+                    (self.home/key).unlink()
+                    del meta['files'][key]
+            index.write_text(json.dumps(meta))
+            py = client == 'pi'
+            self.cli(*args, python=py)
+            self.assertTrue((base/'src/core/ledger.mjs').is_file())
+            self.assertTrue((base/'src'/client/'ledger.mjs').is_file())
+            self.assertIn('No changes', self.cli(*args, python=not py))
+            self.cli(client, '--remove', '--apply')
+
     def test_requested_upgrade_from_pre_module_manifest(self):
         for client in ('pi','opencode'):
             args = (client, 'local/demo', '--apply')
@@ -75,8 +94,8 @@ class ShellInstall(unittest.TestCase):
             base = self.home/'.config/precise-agent'/client
             index = base/'manifest.json'
             meta = json.loads(index.read_bytes())
-            modules = [k for k in meta['files'] if k.endswith('/requested.mjs')]
-            self.assertEqual(len(modules), 2)
+            modules = [k for k in meta['files'] if k.endswith(('/requested.mjs', '/ledger.mjs'))]
+            self.assertEqual(len(modules), 4)
             for k in modules:
                 (self.home/k).unlink()
                 del meta['files'][k]

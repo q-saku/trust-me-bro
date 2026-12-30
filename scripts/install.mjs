@@ -9,16 +9,16 @@ import { isDeepStrictEqual as same } from 'node:util';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const version = fs.readFileSync(join(root, 'VERSION'), 'utf8').trim();
 const common = ['VERSION', 'LICENSE', 'rules/core.md', 'rules/research.md', 'rules/language.md',
-  'src/core/file-map.mjs', 'src/core/evidence.mjs', 'src/core/han.mjs', 'src/core/profile.mjs', 'src/core/requested.mjs'];
+  'src/core/file-map.mjs', 'src/core/evidence.mjs', 'src/core/han.mjs', 'src/core/profile.mjs', 'src/core/requested.mjs', 'src/core/ledger.mjs'];
 const clients = {
   pi: {
     dir: '.pi/agent/extensions', loader: 'src/pi/extension.js',
-    files: ['src/pi/main.mjs', 'src/pi/qguard.mjs', 'src/pi/requested.mjs'],
+    files: ['src/pi/main.mjs', 'src/pi/qguard.mjs', 'src/pi/requested.mjs', 'src/pi/ledger.mjs'],
     legacy: ['qwen-guard.js', 'zz-qwen-map-han.js']
   },
   opencode: {
     dir: '.config/opencode/plugins', loader: 'src/opencode/plugin.js',
-    files: ['rules/audit.md', 'src/opencode/main.mjs', 'src/opencode/evidence.mjs', 'src/opencode/requested.mjs'],
+    files: ['rules/audit.md', 'src/opencode/main.mjs', 'src/opencode/evidence.mjs', 'src/opencode/requested.mjs', 'src/opencode/ledger.mjs'],
     legacy: ['precise-evidence.js', 'precise-map-han.js']
   }
 };
@@ -155,8 +155,9 @@ function plan(home, client, desired) {
       'Invalid ownership manifest');
     const keys = Object.keys(prior.files).sort();
     const expected = [...files.keys()].sort();
-    const old = expected.filter(k => !k.endsWith('/requested.mjs'));
-    requireThat([expected, old].some(list => same(keys, list) || same(keys, list.filter(k => k !== base + '/LICENSE'))),
+    const previous = expected.filter(k => !k.endsWith('/ledger.mjs'));
+    const old = previous.filter(k => !k.endsWith('/requested.mjs'));
+    requireThat([expected, previous, old].some(list => same(keys, list) || same(keys, list.filter(k => k !== base + '/LICENSE'))),
       'Unexpected manifest file set');
     if (client === 'opencode')
       requireThat(typeof prior.created_agents === 'boolean' && typeof prior.created_config === 'boolean',

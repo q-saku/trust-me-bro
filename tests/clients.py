@@ -13,7 +13,7 @@ REMOTE='demo-provider'
 def put(f,text):
     f.parent.mkdir(parents=True,exist_ok=True)
     f.write_text(text if isinstance(text,str) else json.dumps(text,ensure_ascii=False))
-def probe(app='oc',provider=REMOTE,prompt='Исправь и проверь server.py',agent='precise',steps=None,answer='Готово',selected_model=MODEL,requested=False,deny=False):
+def probe(app='oc',provider=REMOTE,prompt='Исправь и проверь server.py',agent='precise',steps=None,answer='Готово',selected_model=MODEL,requested=False,deny=False,ledger=False):
     requests=[]
     class Mock(BaseHTTPRequestHandler):
         def log_message(self,*a):pass
@@ -43,6 +43,9 @@ def probe(app='oc',provider=REMOTE,prompt='Исправь и проверь serv
         root=Path(tmp).resolve();home=root/'home'; home.mkdir()
         work=root/'project';work.mkdir()
         put(work/'server.py','old\n');put(work/'tests/test_server.py','test\n')
+        if ledger:
+            put(work/'server.py','VALUE=0\n')
+            put(work/'tests/test_server.py','import unittest\nfrom server import VALUE\nclass Test(unittest.TestCase):\n    def test_change(self):\n        self.assertEqual(VALUE,1)\n')
         put(work/'.env','IGNORE\n');put(work/'node_modules/test.js','IGNORE\n')
         (work/'symlink').symlink_to(home)
         env=dict(HOME=str(home),XDG_CONFIG_HOME=str(home/'.config'),XDG_CACHE_HOME=str(home/'.cache'),
@@ -146,6 +149,21 @@ def check_command(app):
             assert ('exit=1' if mode=='error' else 'CHECKED') in result,result
         print(app,mode,len(req),'OK',flush=True)
 
+def check_ledger(app):
+    tool='shell' if app=='oc' else 'bash'
+    test=(tool,{'command':'python3 -B -m unittest discover -s tests -v'})
+    def edit(a,b):
+        data={'oldString':a,'newString':b} if app=='oc' else {'edits':[{'oldText':a,'newText':b}]}
+        return ('edit',{'path':'server.py',**data})
+    read=('read',{'path':'server.py'})
+    steps=[test,read,edit('VALUE=0','VALUE=1'),test,read,edit('VALUE=1','VALUE=2')]
+    req,program,_=probe(app=app,steps=steps,ledger=True)
+    view=[json.dumps(q['messages'],ensure_ascii=False) for q in req]
+    assert program=='VALUE=2\n' and [s.count('[Факты unittest]') for s in view]==[0,0,0,0,1,1,1]
+    assert 'до правок — 0/1 (код 1), после — 1/1 (код 0)' in view[4] and 'QGUARD' in view[4]
+    assert 'после — нет подтверждения' in view[-1] and 'после — 1/1' not in view[-1]
+    print(app,'ledger OK',flush=True)
+
 if __name__=='__main__' and sys.argv[1:2]==['--requested']:
     assert __debug__ and sys.argv[2:] in ([],['--sh'])
     for app in ('pi','oc'):
@@ -153,6 +171,7 @@ if __name__=='__main__' and sys.argv[1:2]==['--requested']:
 elif __name__=='__main__':
     assert __debug__ and sys.argv[1:] in (['--check'], ['--check','--sh'])
     for app in ('oc','pi'):
+        check_ledger(app)
         run(app,REMOTE,'precise','check')
         run(app,REMOTE,'precise','allow')
         run(app,REMOTE,'precise','model')

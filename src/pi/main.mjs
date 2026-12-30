@@ -1,3 +1,4 @@
+import { ledgerPi } from './ledger.mjs';
 import { requestedPi } from './requested.mjs';
 import { guard } from './qguard.mjs';
 import { loadProfile } from '../core/profile.mjs';
@@ -27,4 +28,5 @@ export function register(pi, dir) {
       reset();
     }
   });
+  ledgerPi(pi, m=>profile.matches(m?.provider,m?.id));
 }

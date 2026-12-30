@@ -1,3 +1,4 @@
+import { createLedger } from './ledger.mjs';
 import { requestedOpenCode } from './requested.mjs';
 import { loadProfile } from '../core/profile.mjs';
 import { hasHan, notice } from '../core/han.mjs';
@@ -32,21 +33,28 @@ export async function register(ctx, dir) {
         const text = Array.isArray(content) ? content.find(p => p.type === 'text')?.text : content;
         const info = await ctx.session.get({sessionID:id}).catch(() => undefined);
         const cwd = info?.location?.directory === ctx.location.directory ? ctx.location.directory : undefined;
-        state = {turn:user?.id, ...profile.begin(text, cwd)};
+        state = {turn:user?.id, ledger:createLedger(), ...profile.begin(text, cwd)};
         if (stop.signal.aborted) return;
         sessions.set(id, state);
       }
+      state.ledger.attach(e.messages);
       for (const text of [state.instructions, state.map]) {
         if (text && !e.system.some(p => p.text === text))
           e.system.push({type:'text', text});
       }
     }));
     hooks.push(await ctx.tool.hook('execute.before', async e => {
-      const reason = active(e)?.check(e.tool, e.input);
+      const state = active(e);
+      state?.ledger.before(e);
+      const reason = state?.check(e.tool, e.input);
       if (reason) throw Error(reason);
     }));
     hooks.push(await ctx.tool.hook('execute.after', async e => {
-      if (active(e)) annotate(e);
+      const state = active(e);
+      if (state) {
+        state.ledger.after(e);
+        annotate(e);
+      }
     }));
     const types = ['session.text.ended','session.execution.succeeded','session.execution.failed','session.deleted'];
     async function watch() {

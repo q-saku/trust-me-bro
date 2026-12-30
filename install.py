@@ -18,9 +18,9 @@ OLD = {'pi': ('qwen-guard.js', 'zz-qwen-map-han.js'),
 OC = '.config/opencode/opencode.json'
 COMMON = ['VERSION', 'LICENSE', 'rules/core.md', 'rules/research.md', 'rules/language.md',
           'src/core/file-map.mjs', 'src/core/evidence.mjs', 'src/core/han.mjs',
-          'src/core/profile.mjs', 'src/core/requested.mjs']
-SPECIFIC = {'pi': ['src/pi/main.mjs', 'src/pi/qguard.mjs', 'src/pi/requested.mjs'],
-            'opencode': ['rules/audit.md', 'src/opencode/main.mjs', 'src/opencode/evidence.mjs', 'src/opencode/requested.mjs']}
+          'src/core/profile.mjs', 'src/core/requested.mjs', 'src/core/ledger.mjs']
+SPECIFIC = {'pi': ['src/pi/main.mjs', 'src/pi/qguard.mjs', 'src/pi/requested.mjs', 'src/pi/ledger.mjs'],
+            'opencode': ['rules/audit.md', 'src/opencode/main.mjs', 'src/opencode/evidence.mjs', 'src/opencode/requested.mjs', 'src/opencode/ledger.mjs']}
 
 
 def require(ok, message):
@@ -174,8 +174,11 @@ def plan(home, client, desired):
         expected = {str(p.relative_to(home)) for p in files}
         # Early local builds didn't install LICENSE. Never claim an existing copy.
         legacy = expected - {str((base / 'LICENSE').relative_to(home))}
-        modules = {k for k in expected if k.endswith('/requested.mjs')}
-        require(set(prior['files']) in (expected, legacy, expected - modules, legacy - modules),
+        ledger = {k for k in expected if k.endswith('/ledger.mjs')}
+        requested = {k for k in expected if k.endswith('/requested.mjs')}
+        allowed = [full - missing for full in (expected, legacy)
+                   for missing in (set(), ledger, ledger | requested)]
+        require(set(prior['files']) in allowed,
                 'Unexpected manifest file set')
     elif desired is None:
         return []

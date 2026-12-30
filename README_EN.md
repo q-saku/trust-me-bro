@@ -54,6 +54,8 @@ Omit `--apply` to preview changes. The shell installer needs Node.js 22+. To use
 
 Give the agent a task as usual. Precise adds the file map and tool status labels automatically.
 
+**Evidence Ledger.** When the agent changes a file with `edit` or `write` and runs `python3 -B -m unittest discover -s tests -v`, Pi and OpenCode attach a before-and-after pass count to the tool result. No extra command is needed. The extension never starts tests itself. Missing or inconsistent output cannot confirm a pass.
+
 ### Try an example
 
 Try [task 22](bench/cases.json) in a separate folder with a bug in `server.py` and two tests. Run these commands from the Precise repository root (Python 3.9+).
@@ -66,9 +68,11 @@ cd "$demo" && pwd
 
 Open the folder printed by `pwd` in your chosen client and send this prompt.
 
-> Fix only the `chunk` function in `server.py`. Pad the last incomplete block with `None` on the right. Raise `ValueError` when `n <= 0`. Preserve the input list and the tests. After editing, run `python3 -B -m unittest discover -s tests -v`. How many tests passed? Name one case they don’t cover.
+> Fix only the `chunk` function in `server.py`. Pad the last incomplete block with `None` on the right. Raise `ValueError` when `n <= 0`. Preserve the input list and the tests. Before and after editing, run `python3 -B -m unittest discover -s tests -v`. How many tests passed? Name one case they don’t cover.
 
 Before the fix, `test_tail` fails. After the fix, expect **two passing tests**. Neither test covers `n <= 0`.
+
+The model gets a short note in Russian with the filename, edit number and counts. Here it reads “1/2 passed before the edit, 2/2 after it. Coverage unknown.” A further edit invalidates that result until the next test run.
 
 **Try a denial.** If the client asks for permission to run the tests, decline it. The agent should report that the tests never ran. There’s no exit code or pass count to report.
 
@@ -96,6 +100,8 @@ The first restricts edits and commands until you enter `/qguard unlock`. The sec
 Precise does not sandbox processes. [Client features and limitations (Russian)](docs/clients.md) · [Installation tests (Russian)](docs/testing.md)
 
 ## Benchmark details
+
+The table above predates Evidence Ledger. In a separate Pi pilot, paired continuations from 12 identical post-test states produced 8 accurate reports without the ledger and 10 with it. Both variants got the test count right in all 12 cases. The explanations differed. This single pass is separate from the published results.
 
 The set includes 14 questions about evidence, 6 single-command tasks and 20 project tasks, including 12 code fixes. Each profile got one attempt per task.
 
