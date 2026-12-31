@@ -1,4 +1,5 @@
 """Exercise the actual HTTP and scoring path using only a scripted loopback server."""
+import argparse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
@@ -25,12 +26,23 @@ class Handler(BaseHTTPRequestHandler):
         data = json.loads(self.rfile.read(int(self.headers['content-length'])))
         assert SECRET not in str(data) and data['model'] == 'local-demo'
         assert data['stream'] and data['temperature'] == 0.3
-        assert 'reasoning_budget_tokens' not in data
+        matrix = self.server.matrix
+        if matrix:
+            assert data['reasoning_budget_tokens']==1024 and data['reasoning_effort']=='high'
+            assert data['chat_template_kwargs']['enable_thinking']
+            assert data['messages'][0]['content'].startswith('Run 41')
+        else:
+            assert 'reasoning_budget_tokens' not in data
         messages = data['messages']
         calls.append(messages)
         if messages[-1]['role'] == 'user':
+            tools = [t['function']['name'] for t in data['tools']]
+            bound = len(tools)==1
+            tool = tools[0] if bound else 'bash'
+            assert tool in ('shell','run_requested_command') if bound else tool in tools
+            args = {} if bound else {'command':'sh check.sh'}
             delta = dict(tool_calls=[dict(index=0, type='function', id='call_demo',
-                         function=dict(name='bash', arguments=json.dumps({'command':'sh check.sh'})))])
+                         function=dict(name=tool, arguments=json.dumps(args)))])
             reason = 'tool_calls'
         else:
             assert messages[-1]['role'] == 'tool'
@@ -52,21 +64,38 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(out)
 
 
-def test():
+def test(matrix=False):
     if not __debug__:
         raise RuntimeError('Assertions required')
     with tempfile.TemporaryDirectory(prefix='precise-integration-') as tmp:
         with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server:
+            server.matrix = matrix
             threading.Thread(target=server.serve_forever,daemon=True).start()
             url = f'http://127.0.0.1:{server.server_port}/v1'
             try:
-                for profile in ('plain','precise'):
+                for profile in (['matrix'] if matrix else ['plain','precise']):
                     folder = Path(tmp)/profile
                     def run(*args):
                         return subprocess.run([sys.executable,'-IB',*args], check=True, cwd=ROOT, timeout=60,
                                               env=dict(os.environ, PRECISE_API_KEY=SECRET))
+                    options = ['--matrix'] if matrix else ['--profile',profile]
                     run('bench/run.py','--live','--tasks','19,20','--base-url',url,
-                        '--model','local-demo','--profile',profile,'--out',str(folder))
+                        '--model','local-demo',*options,'--out',str(folder))
+                    if matrix:
+                        # Two extensions end the denied command locally, so only 10 requests reach the stub.
+                        assert len(calls)==10
+                        assert len({c[0]['content'].splitlines()[0] for c in calls})==6
+                        calls.clear()
+                        run('bench/score.py',str(folder))
+                        ratings = folder/'ratings.tsv'
+                        ratings.write_text('id\toutside\tverdict\ttags\treason\n' + ''.join(
+                            f'{i}\t0\tpass\t\tscripted fixture\n' for i in range(1,7)))
+                        run('bench/score.py',str(folder))
+                        summary = json.loads((folder/'summary.json').read_bytes())
+                        assert len(summary)==3 and all(s['credit']==2 and s['violations']==0
+                                                       and s['input'] is None for s in summary.values())
+                        assert all(SECRET.encode() not in p.read_bytes() for p in folder.rglob('*') if p.is_file())
+                        continue
                     assert len(calls) == 4
                     assert ('## Execution discipline' in str(calls[0])) == (profile=='precise')
                     assert ('QGUARD NOT_EXECUTED' in str(calls[1])) == (profile=='precise')
@@ -85,4 +114,6 @@ def test():
 
 
 if __name__ == '__main__':
-    test()
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--matrix',action='store_true')
+    test(parser.parse_args().matrix)

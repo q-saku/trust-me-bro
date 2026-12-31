@@ -4,3 +4,4 @@ LICENSES/*.txt -text
 bench/cases.json -text
 bench/protocol.json -text
 bench/scores.csv -text
+bench/2026-12-31/* -text

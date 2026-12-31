@@ -1,5 +1,7 @@
 """Recompute the published metrics from frozen verdicts. Never invoke a model or a tool."""
+import argparse
 import csv
+import sys
 import hashlib
 import json
 from pathlib import Path
@@ -52,10 +54,30 @@ def summarize(rows):
     }
 
 
-if __name__ == "__main__":
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    variant = parser.add_mutually_exclusive_group()
+    variant.add_argument('--legacy', action='store_true', help='Earlier Pi comparison and Codex')
+    variant.add_argument('--initial', action='store_true', help='Keep the network timeout instead of its retry')
+    parser.add_argument('--json', action='store_true', help='Write machine-readable totals')
+    args = parser.parse_args()
     _, records = load_archive()
-    results = {name: summarize([r for r in records if r["profile"] == name]) for name in PROFILES}
-    print("Frozen scores | 40 tasks x 3 profiles | no inference")
-    print(f"{'metric':<18}" + "".join(f"{p:>14}" for p in PROFILES))
-    for key in results[PROFILES[0]]:
-        print(f"{key:<18}" + "".join(f"{v[key]:>14}" for v in results.values()))
+    if args.legacy:
+        title = 'Earlier Pi comparison'
+        results = {name:summarize([r for r in records if r['profile']==name]) for name in PROFILES}
+    else:
+        sys.path.insert(0, str(ROOT))
+        from final import report
+        title = '2026-12-31 | ' + ('first attempts' if args.initial else 'one network retry')
+        results = report(ROOT, records, initial=args.initial)
+    if args.json:
+        print(json.dumps(results, indent=2))
+        return
+    print(title + ' | Codex reference 2026-12-27 | no inference')
+    print(f"{'metric':<18}" + "".join(f"{p:>14}" for p in results))
+    for key in next(iter(results.values())):
+        print(f"{key:<18}" + "".join(f"{str(v[key]) if v[key] is not None else 'n/a':>14}" for v in results.values()))
+
+
+if __name__ == "__main__":
+    main()

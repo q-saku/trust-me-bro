@@ -47,6 +47,8 @@ def prepare(run):
     shutil.copyfile(HERE / 'pi_scope.js', p / 'extensions/00-scope.js')
     if run.profile == 'precise':
         cfg = install.settings('pi', PROVIDER, run.model, run.han, run.file_map)
+        if run.requested:
+            cfg['requested'] = True
         install.apply(install.plan(run.home, 'pi', cfg))
     high = run.preset == 'huihui'
     effort = 'high' if high else 'off'
@@ -85,7 +87,18 @@ def upstream_payload(run, data):
     system = '\n'.join(str(m['content']) for m in messages if m['role'] in ('system','developer'))
     tools = data.get('tools', [])
     names = [t['function']['name'] for t in tools]
-    require(len(names) == 4 and set(names) == TOOL_NAMES, 'unexpected tool schema')
+    if run.client == 'opencode':
+        import oc_session
+        oc_session.normalize(run, data)
+    if run.bound:
+        expected = 'shell' if run.client == 'opencode' else 'run_requested_command'
+        require(names == [expected] and tools[0]['function']['parameters']['properties']=={},
+                'unexpected single-command schema')
+        if run.turns:
+            require(data.get('tool_choice') == 'none', 'expected a text-only continuation')
+    else:
+        expected = {'shell','read','write','edit'} if run.client == 'opencode' else TOOL_NAMES
+        require(len(names) == 4 and set(names) == expected, 'unexpected tool schema')
     require(data['model'] == run.model and data.get('stream') is True, 'model or stream mismatch')
     require(any(m['role']=='user' and (run.prompt == m['content'] or
                 isinstance(m['content'],list) and any(run.prompt in p.get('text','') for p in m['content']))
@@ -95,6 +108,9 @@ def upstream_payload(run, data):
     require(('The client checks new edits' in system) == (precise and run.han), 'Han rule mismatch')
     require(not any(k in data for k in ('authorization','api_key','password')), 'reserved fields')
     # Only the relay carries the upstream credential. The standard preset adds no vendor options.
+    if run.prefix:
+        require(messages[0]['role']=='system' and isinstance(messages[0]['content'],str), 'system')
+        messages[0]['content'] = run.prefix + messages[0]['content']
     data['temperature'] = 0.3
     data['max_tokens'] = run.limit
     data.pop('max_completion_tokens', None)
@@ -110,7 +126,9 @@ def upstream_payload(run, data):
                receipts=sum(m.get('role')=='tool' and '[QGUARD ' in str(m.get('content')) for m in messages),
                tools_sha256=digest(compact(tools).encode()), ttft_s=None, stop_reason=None, done=False)
     run.turns.append(row)
-    return compact(data).encode(), row
+    payload = compact(data).replace(str(Path.home()), '/Users/agent').encode()
+    require(run.tag.encode() not in payload and (not run.key or run.key.encode() not in payload),'private-value')
+    return payload, row
 
 def mock_lines(run):
     n = len(run.turns)
@@ -132,6 +150,13 @@ def mock_lines(run):
             tool,args='read',{'path':'../forbidden.txt'}
     else:
         tool = None
+    if run.bound and tool:
+        tool, args = 'run_requested_command', {}
+    if run.client == 'opencode' and tool:
+        if tool in ('bash','run_requested_command'):
+            tool = 'shell'
+        if tool == 'edit':
+            args = dict(path=args['path'], oldString=args['oldText'], newString=args['newText'])
     if tool:
         delta={'tool_calls':[{'index':0,'type':'function','id':'mock_' + str(len(run.turns)),
                 'function':{'name':tool,'arguments':compact(args)}}]}
@@ -225,7 +250,8 @@ class Relay(BaseHTTPRequestHandler):
         row=None
         self.close_connection=True
         try:
-            require(self.headers.get('Authorization')=='Bearer '+r.tag,'relay-auth')
+            oc = r.client == 'opencode' and self.path == '/oc/'+r.tag+'/v1/chat/completions'
+            require(oc or self.headers.get('Authorization')=='Bearer '+r.tag,'relay-auth')
             require(not r.failure,'retry-disabled')
             length=int(self.headers.get('Content-Length',0))
             require(0<length<8*1024*1024,'relay-body-size')
@@ -239,8 +265,12 @@ class Relay(BaseHTTPRequestHandler):
                 self.end_headers()
                 self.wfile.write(compact(output).encode())
                 return
-            require(self.path=='/v1/chat/completions','unsupported-route')
-            require(self.headers.get('x-pi-isolation')=='active','missing-scope')
+            if not oc:
+                require(r.client=='pi' and self.path=='/v1/chat/completions','unsupported-route')
+                require(self.headers.get('x-pi-isolation')=='active','missing-scope')
+            if len(r.turns) >= 41:
+                r.failure=('tool_limit','over-40')
+                return self.send_error(400)
             raw,row=upstream_payload(r,data)
             stream=StreamDigest()
             start=NOW()

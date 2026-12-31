@@ -3,6 +3,8 @@
 runs/
 **/attempts/
 **/ratings.tsv
+**/review-key.json
+**/matrix.json
 **/review/
 **/run.json
 **/complete.json

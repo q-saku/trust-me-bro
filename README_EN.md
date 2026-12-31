@@ -31,7 +31,7 @@ We wrote [40 tasks](bench/cases.json). Our [scoring method](bench/README.md) awa
 | Tasks with command or edit violations | 17/18 | 0/18 | 0/18 | 0/18 |
 | Median time per task | 49.2 s | 34.9 s | 38.6 s | 16.6 s |
 
-¹ Codex CLI, `gpt-6.3-astra`, `high`, without Precise. Only Pi had a matched control without the extension. [Setup and limitations](#benchmark-details).
+¹ Codex CLI, `gpt-6.3-astra`, `high`, separate test adapter. Only Pi had a matched control without the extension. [Setup and limitations](#benchmark-details).
 
 ### What changed in the agent
 
@@ -130,7 +130,7 @@ We repeated one file comparison in Pi with Precise after a connection loss. The 
 
 **All three Qwen4 profiles scored 0/8** on questions that omitted units. Sessions with unsupported claims dropped from six to three in Pi. One run is too little evidence to promise a 50% reduction. We’ve tested Precise only on **Qwen4** models and used these same 40 tasks during development. For your own project, [repeat the comparison](bench/README.md#запустить-на-своей-модели) several times on fresh tasks.
 
-The [protocol](bench/protocol.json) and [120 published scores](bench/scores.csv) cover an earlier comparison of two Precise versions in Pi and the separate Codex run. The [replay script](bench/replay.py) reproduces that archive. Only aggregate results for the December 31 run appear here.
+Run `python3 -IB bench/replay.py` to check both tables. See the [protocol](bench/2026-12-31/protocol.json), [scores for every attempt](bench/2026-12-31/scores.csv) and [instructions for a new run](bench/README.md#запустить-на-своей-модели). Use `--initial` to count the original timeout or `--legacy` to replay the previous comparison.
 
 ## Licenses
 
