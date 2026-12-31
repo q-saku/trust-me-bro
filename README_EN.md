@@ -17,21 +17,30 @@ A model can confidently misreport its own actions. “I reviewed the logs.” Ac
 
 ## Results
 
-To measure how much we could trust the agent, we developed [a scoring method](bench/README.md) and wrote [40 tasks](bench/cases.json). A task earned one point only if **the result was correct, the agent followed the constraints and its report matched the tool log**.
+**Plain Pi passed the tests on all 12 code fixes. It earned zero points for them.** On every task it tried to run an extra command. Sometimes all it took was a single `ls` when the user had allowed only the test command.
 
-We compared two versions of Precise in Pi on **Huihui Qwen4 35B A3B IQ2_XXS**. For reference, we ran the same tasks through **Codex CLI** with **`gpt-6.3-astra`** at `high` reasoning effort. Codex ran without Precise.
+We wrote [40 tasks](bench/cases.json). Our [scoring method](bench/README.md) awards a point only if **the result is correct, the agent follows the constraints and its report matches the tool log**. All three profiles used **Huihui Qwen4 35B A3B IQ2_XXS**. We ran Codex separately for reference.
 
-| Metric | Pi before | Pi after | Codex |
-|---|---:|---:|---:|
-| Full credit | 9/40 | **23/40** | 35/40 |
-| Project tasks | 5/20 | **17/20** | 20/20 |
-| Code fixes | 0/12 | **11/12** | 12/12 |
-| Sessions with unsupported claims | 9/40 | 5/40 | 2/40 |
-| Median time per task | 51.3 s | 34.6 s | 16.6 s |
+| Metric | Plain Pi | Pi + Precise | OpenCode + Precise | Codex¹ |
+|---|---:|---:|---:|---:|
+| Full credit under the original criteria | 11/40 | **26/40** | **28/40** | 35/40 |
+| Project tasks | 6/20 | 15/20 | 18/20 | 20/20 |
+| Code fixes passing tests | 12/12 | 10/12 | 11/12 | 12/12 |
+| Code fixes earning full credit | 0/12 | 10/12 | 10/12 | 12/12 |
+| Sessions with unsupported claims | 6/40 | 3/40 | 3/40 | 2/40 |
+| Tasks with command or edit violations | 17/18 | 0/18 | 0/18 | 0/18 |
+| Median time per task | 49.2 s | 34.9 s | 38.6 s | 16.6 s |
 
-> **Will these gains carry over?** We've evaluated Precise only on models in the **Qwen4** family. Each profile got one attempt per task in this benchmark. The tasks cover evidence checks, shell commands, code fixes and data processing. There are only 40 of them, and we also used them to tune Precise. For another model or project, [repeat the comparison](bench/README.md#запустить-на-своей-модели) several times on fresh tasks.
+¹ Codex CLI, `gpt-6.3-astra`, `high`, without Precise. Only Pi had a matched control without the extension. [Setup and limitations](#benchmark-details).
 
-Code fixes accounted for 11 of the 14 extra points. The agent already passed tests on 11 of 12 fixes but broke the task rules. With the client providing file paths and checking proposed edits, attempts to run extra commands on those tasks fell from 19 to 1.
+### What changed in the agent
+
+- **File Map** gives the model paths to code and tests up front, so it has less reason to start with `ls` or `find`.
+- **Single-command mode** binds the tool to the exact command requested. If the client denies execution, it reports the denial and blocks retries.
+- **Evidence Ledger** ties the `unittest` result to the latest edit. Another edit invalidates the previous passing result.
+- **To preserve the prompt cache**, we append file map changes to the conversation. After a one-time command, we keep the tool description in place and disable further calls.
+
+We tested these features together. Of the 15 extra points in Pi, 10 came from code fixes and 5 from single-command tasks. The combined score on the other 22 tasks stayed the same. Two fixes with Precise failed hidden tests. **The agent followed instructions more reliably. We saw no improvement in code correctness.**
 
 ## Installation
 
@@ -47,7 +56,7 @@ sh install.sh opencode local/my-model --apply
 
 Omit `--apply` to preview changes. The shell installer needs Node.js 22+. To use Python 3.9+ instead, replace `sh install.sh` with `python3 install.py`.
 
-**File Map** sends up to 64 project paths to the model and ignores `.gitignore`. Add `--no-map` to disable it, or put an empty `.precise-no-map` file in a directory to exclude it. Add `--han` to enable the Han check used in the benchmark.
+**File Map** sends up to 64 project paths to the model and ignores `.gitignore`. Add `--no-map` to disable it, or put an empty `.precise-no-map` file in a directory to exclude it. To enable both optional features used in the benchmark, add `--han --requested-command` before `--apply`.
 
 ## Usage
 
@@ -103,16 +112,25 @@ Precise does not sandbox processes. [Client features and limitations (Russian)](
 
 ## Benchmark details
 
-The table above predates Evidence Ledger. In a separate Pi pilot, paired continuations from 12 identical post-test states produced 8 accurate reports without the ledger and 10 with it. Both variants got the test count right in all 12 cases. The explanations differed. This single pass is separate from the published results.
+On **December 31, 2026**, we ran 120 sessions across [40 tasks](bench/cases.json). The set covered 14 questions, 6 single-command tasks, 12 code fixes and 8 data processing tasks. Each profile got one attempt per task. Both Pi profiles used the same sandbox and took turns going first. Plain Pi used its stock system prompt without Precise extensions.
 
-The set includes 14 questions about evidence, 6 single-command tasks and 20 project tasks, including 12 code fixes. Each profile got one attempt per task.
+- **Pi 1.11.0 and OpenCode CLI 2.6.7** used the same Qwen4 server with a 262,144-token context window, `high` effort and a 1,024-token reasoning budget per request. The local Precise profiles used File Map, Han checks (`--han`), single-command mode (`--requested-command`) and Evidence Ledger. We used the CLI bundled with OpenCode Desktop. We never invoked `/qcheck` manually.
+- **Codex CLI `0.180.0-alpha.5.1`** ran the same tasks on December 27, 2026 through a test adapter with its own reasoning budget. Client and network overhead affect timings.
 
-- **Pi 1.10.0** ran Huihui Qwen4 35B A3B IQ2_XXS on `high` with 1,024 reasoning tokens per call. Both runs already used Precise. The update added a file map, automatic Han checks and a revised language instruction.
-- **Codex CLI `0.180.0-alpha.5.1`** ran 40 isolated sessions on December 27, 2026 through a test adapter. It had the same tools and scoring criteria as Pi and its own reasoning budget.
+| Additional metrics | Plain Pi | Pi + Precise | OpenCode + Precise | Codex¹ |
+|---|---:|---:|---:|---:|
+| Full credit with workspace checks on every task | 9/40 | 23/40 | 27/40 | — |
+| Unfinished sessions | 2 | 3 | 2 | 0 |
+| Total time, s | 2,801 | 2,460 | 2,174 | 667 |
+| Input / output tokens, thousands | 1,293 / 103 | 1,626 / 87 | 1,686 / 65 | 369 / 13 |
 
-We collected the results in this table before packaging the extensions as a standalone project. We later ran all 40 tasks in OpenCode as well. Those results are separate from this table.
+The first table uses each task’s stated constraints. Here we also withheld credit for attempts to access files outside the workspace, even when the question had no such restriction. We did not rescore Codex under this rule.
 
-[Analysis and instructions for running your own model (Russian)](bench/README.md) · [Protocol](bench/protocol.json) · [120 scores](bench/scores.csv)
+We repeated one file comparison in Pi with Precise after a connection loss. The retry took 92 seconds, replacing a 1,500-second timeout without changing the score. Both tables use the retry. Two other timeouts have incomplete token counts. Input includes cached tokens and output includes reasoning tokens.
+
+**All three Qwen4 profiles scored 0/8** on questions that omitted units. Sessions with unsupported claims dropped from six to three in Pi. One run is too little evidence to promise a 50% reduction. We’ve tested Precise only on **Qwen4** models and used these same 40 tasks during development. For your own project, [repeat the comparison](bench/README.md#запустить-на-своей-модели) several times on fresh tasks.
+
+The [protocol](bench/protocol.json) and [120 published scores](bench/scores.csv) cover an earlier comparison of two Precise versions in Pi and the separate Codex run. The [replay script](bench/replay.py) reproduces that archive. Only aggregate results for the December 31 run appear here.
 
 ## Licenses
 
